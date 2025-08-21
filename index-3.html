@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Enhanced USB Camera Management System - Mobile Optimized</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #1e40af;
+            --secondary-color: #0d9488;
+            --accent-color: #3b82f6;
+            --dark-bg: #1f2937;
+            --dark-surface: #374151;
+            --safe-area-top: env(safe-area-inset-top);
+            --safe-area-bottom: env(safe-area-inset-bottom);
+        }
+
+        /* Mobile-First Responsive Design */
+        body {
+            padding-top: var(--safe-area-top);
+            padding-bottom: var(--safe-area-bottom);
+            overscroll-behavior: none;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .glass-effect {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .dark .glass-effect {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .recording-pulse {
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .device-card {
+            transition: all 0.3s ease;
+        }
+
+        .device-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .status-online {
+            color: #10b981;
+        }
+
+        .status-offline {
+            color: #ef4444;
+        }
+
+        /* Enhanced Toast System */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            left: 20px;
+            z-index: 1000;
+            padding: 16px 20px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 500;
+            transform: translateY(-100px);
+            transition: transform 0.3s ease;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .toast.show {
+            transform: translateY(0);
+        }
+
+        .toast.success {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        .toast.error {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+
+        .toast.warning {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+        }
+
+        .toast.info {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+        }
+
+        .media-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+
+        /* Mobile Video Controls */
+        .video-preview {
+            width: 100%;
+            height: 100%;
+            background: #000;
+            border-radius: 8px;
+            object-fit: cover;
+            -webkit-object-fit: cover;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            height: 60vh;
+            min-height: 300px;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        /* Mobile-Friendly Controls */
+        .mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 25px;
+            border-radius: 50px;
+            backdrop-filter: blur(10px);
+        }
+
+        .mobile-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .mobile-btn:active {
+            transform: scale(0.95);
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .mobile-btn.record {
+            background: #ef4444;
+            border-color: #dc2626;
+            width: 80px;
+            height: 80px;
+        }
+
+        .mobile-btn.record.recording {
+            animation: pulse 1s infinite;
+        }
+
+        /* HTTPS Warning Modal */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Dark Mode Enhancements */
+        .dark {
+            background: var(--dark-bg);
+            color: #f9fafb;
+        }
+
+        .dark .bg-white {
+            background-color: var(--dark-surface) !important;
+        }
+
+        .dark .text-gray-800 {
+            color: #f9fafb !important;
+        }
+
+        .dark .text-gray-600 {
+            color: #d1d5db !important;
+        }
+
+        .dark .border-gray-200 {
+            border-color: #4b5563 !important;
+        }
+
+        .dark .modal-content {
+            background: var(--dark-surface);
+            color: #f9fafb;
+        }
+
+        /* Mobile Navigation */
+        .mobile-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+            padding: 10px 0 max(10px, var(--safe-area-bottom));
+            z-index: 100;
+        }
+
+        .dark .mobile-nav {
+            background: rgba(31, 41, 55, 0.95);
+            border-top-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .mobile-nav-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0;
+        }
+
+        .mobile-nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px 4px;
+            color: #6b7280;
+            font-size: 10px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .mobile-nav-btn.active {
+            color: #3b82f6;
+        }
+
+        .mobile-nav-btn i {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 768px) {
+            .sidebar-nav {
+                display: none;
+            }
+            
+            .main-content {
+                padding-bottom: 80px;
+            }
+            
+            .video-container {
+                height: 50vh;
+            }
+            
+            .modal-content {
+                margin: 20px;
+                padding: 25px;
+            }
+            
+            .toast {
+                left: 10px;
+                right: 10px;
+                top: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .mobile-controls {
+                gap: 15px;
+                padding: 12px 20px;
+            }
+            
+            .mobile-btn {
+                width: 50px;
+                height: 50px;
+            }
+            
+            .mobile-btn.record {
+                width: 70px;
+                height: 70px;
+            }
+            
+            .video-container {
+                height: 45vh;
+            }
+        }
+
+        /* Browser Compatibility Indicators */
+        .compatibility-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .compatibility-supported {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .compatibility-partial {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .compatibility-unsupported {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .dark .compatibility-supported {
+            background: #065f46;
+            color: #d1fae5;
+        }
+
+        .dark .compatibility-partial {
+            background: #92400e;
+            color: #fef3c7;
+        }
+
+        .dark .compatibility-unsupported {
+            background: #991b1b;
+            color: #fee2e2;
+        }
+
+        /* Loading States */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Touch Improvements */
+        .touch-target {
+            min-height: 44px;
+            min-width: 44px;
+        }
+
+        button, .btn {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        /* Landscape Orientation on Mobile */
+        @media screen and (orientation: landscape) and (max-height: 600px) {
+            .video-container {
+                height: calc(100vh - 200px);
+                max-height: 400px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen transition-colors duration-300">
+    <!-- HTTPS Warning Modal -->
+    <div id="httpsModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="text-red-500 text-6xl mb-4">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-red-600 mb-4">HTTPS Required</h2>
+            <p class="text-gray-600 mb-6">
+                Camera access requires a secure HTTPS connection. Please access this application through:
+            </p>
+            <ul class="text-left text-sm text-gray-700 mb-6 space-y-2">
+                <li>• A web server with SSL certificate</li>
+                <li>• localhost for local development</li>
+                <li>• A hosting service with HTTPS enabled</li>
+            </ul>
+            <div class="flex flex-col gap-3">
+                <button id="retryHttps" class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                    Retry Connection
+                </button>
+                <button id="continueAnyway" class="px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700">
+                    Continue Anyway (Limited Functionality)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Browser Compatibility Warning -->
+    <div id="compatibilityModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="text-yellow-500 text-6xl mb-4">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-yellow-600 mb-4">Browser Compatibility Warning</h2>
+            <p class="text-gray-600 mb-6" id="compatibilityMessage">
+                Your browser may have limited support for camera features.
+            </p>
+            <div id="compatibilityDetails" class="text-left text-sm text-gray-700 mb-6"></div>
+            <button id="continueWithLimitations" class="px-6 py-3 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700">
+                Continue with Limitations
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Header -->
+    <header class="bg-white shadow-lg border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-video text-blue-600 text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold text-gray-800">USB Camera System</h1>
+                        <div class="text-xs text-gray-500 md:hidden">Mobile Enhanced</div>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2 sm:space-x-4">
+                    <button id="themeToggle" class="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors touch-target">
+                        <i class="fas fa-moon text-gray-600"></i>
+                    </button>
+                    <div class="hidden sm:flex items-center space-x-2">
+                        <div class="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                        <span class="text-sm text-gray-600" id="systemStatus">Online</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-8">
+            <!-- Desktop Sidebar Navigation -->
+            <div class="lg:col-span-1 hidden lg:block">
+                <div class="sidebar-nav bg-white rounded-xl shadow-lg p-6 sticky top-24">
+                    <nav class="space-y-2">
+                        <button class="nav-btn w-full flex items-center space-x-3 px-4 py-3 text-left rounded-lg bg-blue-50 text-blue-600 font-medium touch-target" data-section="dashboard">
+                            <i class="fas fa-tachometer-alt"></i>
+                            <span>Dashboard</span>
+                        </button>
+                        <button class="nav-btn w-full flex items-center space-x-3 px-4 py-3 text-left rounded-lg text-gray-600 hover:bg-gray-50 touch-target" data-section="devices">
+                            <i class="fas fa-usb"></i>
+                            <span>USB Devices</span>
+                        </button>
+                        <button class="nav-btn w-full flex items-center space-x-3 px-4 py-3 text-left rounded-lg text-gray-600 hover:bg-gray-50 touch-target" data-section="camera">
+                            <i class="fas fa-camera"></i>
+                            <span>Camera</span>
+                        </button>
+                        <button class="nav-btn w-full flex items-center space-x-3 px-4 py-3 text-left rounded-lg text-gray-600 hover:bg-gray-50 touch-target" data-section="recording">
+                            <i class="fas fa-record-vinyl"></i>
+                            <span>Recording</span>
+                        </button>
+                        <button class="nav-btn w-full flex items-center space-x-3 px-4 py-3 text-left rounded-lg text-gray-600 hover:bg-gray-50 touch-target" data-section="media">
+                            <i class="fas fa-photo-video"></i>
+                            <span>Media Gallery</span>
+                        </button>
+                        <button class="nav-btn w-full flex items-center space-x-3 px-4 py-3 text-left rounded-lg text-gray-600 hover:bg-gray-50 touch-target" data-section="settings">
+                            <i class="fas fa-cog"></i>
+                            <span>Settings</span>
+                        </button>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="lg:col-span-3 main-content">
+                <!-- Dashboard Section -->
+                <div id="dashboard-section" class="section">
+                    <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4 sm:mb-6">
+                        <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-4 sm:mb-6">System Dashboard</h2>
+                        
+                        <!-- Statistics Cards -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
+                            <div class="bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl p-4 sm:p-6 text-white">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-blue-100 text-sm">Connected Devices</p>
+                                        <p class="text-2xl sm:text-3xl font-bold" id="deviceCount">0</p>
+                                    </div>
+                                    <i class="fas fa-usb text-xl sm:text-2xl text-blue-200"></i>
+                                </div>
+                            </div>
+                            <div class="bg-gradient-to-r from-green-500 to-green-600 rounded-xl p-4 sm:p-6 text-white">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-green-100 text-sm">Active Recordings</p>
+                                        <p class="text-2xl sm:text-3xl font-bold" id="recordingCount">0</p>
+                                    </div>
+                                    <i class="fas fa-record-vinyl text-xl sm:text-2xl text-green-200"></i>
+                                </div>
+                            </div>
+                            <div class="bg-gradient-to-r from-purple-500 to-purple-600 rounded-xl p-4 sm:p-6 text-white sm:col-span-2 lg:col-span-1">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-purple-100 text-sm">Media Files</p>
+                                        <p class="text-2xl sm:text-3xl font-bold" id="mediaCount">0</p>
+                                    </div>
+                                    <i class="fas fa-photo-video text-xl sm:text-2xl text-purple-200"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- System Status -->
+                        <div class="bg-gray-50 rounded-lg p-4 sm:p-6">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4">System Information</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-sm text-gray-600">WebRTC Support</p>
+                                    <div class="compatibility-status" id="webrtcStatus">Checking...</div>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">MediaRecorder API</p>
+                                    <div class="compatibility-status" id="mediaRecorderStatus">Checking...</div>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">HTTPS Status</p>
+                                    <div class="compatibility-status" id="httpsStatus">Checking...</div>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">Mobile Support</p>
+                                    <div class="compatibility-status" id="mobileStatus">Checking...</div>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <p class="text-sm text-gray-600">Browser</p>
+                                    <p class="font-medium text-gray-800" id="browserInfo">Loading...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- USB Devices Section -->
+                <div id="devices-section" class="section hidden">
+                    <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4 sm:mb-6">
+                        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4 sm:mb-6 gap-4">
+                            <h2 class="text-xl sm:text-2xl font-bold text-gray-800">USB Devices</h2>
+                            <button id="refreshDevices" class="flex items-center justify-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors touch-target">
+                                <i class="fas fa-sync-alt"></i>
+                                <span>Refresh Devices</span>
+                            </button>
+                        </div>
+
+                        <div id="devicesList" class="space-y-4">
+                            <!-- Devices will be populated here -->
+                        </div>
+
+                        <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+                            <div class="flex items-start space-x-3">
+                                <i class="fas fa-info-circle text-blue-600 mt-1"></i>
+                                <div>
+                                    <p class="font-medium text-blue-800">Device Detection</p>
+                                    <p class="text-sm text-blue-600 mt-1">On mobile devices, connect external USB cameras via OTG adapter. Grant camera permissions when prompted.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Camera Section -->
+                <div id="camera-section" class="section hidden">
+                    <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4 sm:mb-6">
+                        <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-4 sm:mb-6">Camera Interface</h2>
+                        
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+                            <!-- Camera Preview -->
+                            <div class="lg:col-span-2">
+                                <div class="video-container">
+                                    <video id="cameraPreview" class="video-preview" autoplay muted playsinline webkit-playsinline></video>
+                                    
+                                    <!-- Mobile Controls Overlay -->
+                                    <div class="mobile-controls">
+                                        <button id="switchCameraBtn" class="mobile-btn" title="Switch Camera">
+                                            <i class="fas fa-sync-alt"></i>
+                                        </button>
+                                        <button id="capturePhoto" class="mobile-btn" title="Capture Photo">
+                                            <i class="fas fa-camera text-xl"></i>
+                                        </button>
+                                        <button id="fullscreenBtn" class="mobile-btn" title="Fullscreen">
+                                            <i class="fas fa-expand"></i>
+                                        </button>
+                                    </div>
+                                    
+                                    <div id="cameraPlaceholder" class="absolute inset-0 flex items-center justify-center text-white">
+                                        <div class="text-center">
+                                            <i class="fas fa-video text-4xl sm:text-6xl mb-4 opacity-50"></i>
+                                            <p class="text-sm sm:text-lg">Tap "Start Camera" to begin</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-4 flex flex-col sm:flex-row justify-center items-center gap-3 sm:gap-4">
+                                    <button id="startCamera" class="w-full sm:w-auto px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors touch-target">
+                                        <i class="fas fa-play mr-2"></i>Start Camera
+                                    </button>
+                                    <button id="stopCamera" class="w-full sm:w-auto px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors hidden touch-target">
+                                        <i class="fas fa-stop mr-2"></i>Stop Camera
+                                    </button>
+                                    <select id="cameraSelect" class="w-full sm:w-auto px-4 py-3 border border-gray-300 rounded-lg bg-white">
+                                        <option value="">Select Camera</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Camera Settings -->
+                            <div class="space-y-4 sm:space-y-6">
+                                <div class="bg-gray-50 rounded-lg p-4">
+                                    <h3 class="font-semibold text-gray-800 mb-4">Camera Settings</h3>
+                                    
+                                    <div class="space-y-4">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">Quality</label>
+                                            <select id="videoQuality" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                                <option value="360p">360p (Mobile)</option>
+                                                <option value="480p">480p (Standard)</option>
+                                                <option value="720p" selected>720p (HD)</option>
+                                                <option value="1080p">1080p (Full HD)</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">Camera Type</label>
+                                            <select id="facingMode" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                                <option value="user">Front Camera</option>
+                                                <option value="environment">Back Camera</option>
+                                                <option value="">Any Camera</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="bg-blue-50 rounded-lg p-4">
+                                    <h4 class="font-medium text-blue-800 mb-2">Camera Status</h4>
+                                    <div class="text-sm space-y-1">
+                                        <p class="text-blue-600">Status: <span id="cameraStatus">Inactive</span></p>
+                                        <p class="text-blue-600">Resolution: <span id="cameraResolution">N/A</span></p>
+                                        <p class="text-blue-600">Frame Rate: <span id="cameraFPS">N/A</span></p>
+                                        <p class="text-blue-600">Facing: <span id="cameraFacing">N/A</span></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recording Section -->
+                <div id="recording-section" class="section hidden">
+                    <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4 sm:mb-6">
+                        <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-4 sm:mb-6">Video Recording</h2>
+                        
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+                            <!-- Recording Preview -->
+                            <div class="lg:col-span-2">
+                                <div class="video-container">
+                                    <video id="recordingPreview" class="video-preview" autoplay muted playsinline webkit-playsinline></video>
+                                    
+                                    <!-- Recording Overlay -->
+                                    <div id="recordingOverlay" class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
+                                        <div class="text-center text-white">
+                                            <div class="recording-pulse mb-4">
+                                                <i class="fas fa-record-vinyl text-red-500 text-4xl sm:text-6xl"></i>
+                                            </div>
+                                            <p class="text-lg sm:text-xl font-semibold">RECORDING</p>
+                                            <p id="recordingTimer" class="text-sm sm:text-lg">00:00</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Mobile Recording Controls -->
+                                    <div class="mobile-controls">
+                                        <button id="pauseRecording" class="mobile-btn hidden" title="Pause Recording">
+                                            <i class="fas fa-pause"></i>
+                                        </button>
+                                        <button id="startRecording" class="mobile-btn record" disabled title="Start Recording">
+                                            <i class="fas fa-record-vinyl text-2xl"></i>
+                                        </button>
+                                        <button id="stopRecording" class="mobile-btn hidden" title="Stop Recording">
+                                            <i class="fas fa-stop"></i>
+                                        </button>
+                                    </div>
+                                    
+                                    <div id="recordingPlaceholder" class="absolute inset-0 flex items-center justify-center text-white">
+                                        <div class="text-center">
+                                            <i class="fas fa-record-vinyl text-4xl sm:text-6xl mb-4 opacity-50"></i>
+                                            <p class="text-sm sm:text-lg">Start camera to record</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Recording Settings -->
+                            <div class="space-y-4 sm:space-y-6">
+                                <div class="bg-gray-50 rounded-lg p-4">
+                                    <h3 class="font-semibold text-gray-800 mb-4">Recording Settings</h3>
+                                    
+                                    <div class="space-y-4">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">Format</label>
+                                            <select id="recordingFormat" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                                <option value="webm">WebM (Recommended)</option>
+                                                <option value="mp4">MP4 (iOS Compatible)</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">Quality</label>
+                                            <select id="recordingQuality" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                                <option value="360p">360p (Mobile)</option>
+                                                <option value="480p">480p (Balanced)</option>
+                                                <option value="720p" selected>720p (HD)</option>
+                                                <option value="1080p">1080p (High Quality)</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div>
+                                            <label class="flex items-center space-x-2">
+                                                <input type="checkbox" id="autoDownload" class="rounded" checked>
+                                                <span class="text-sm text-gray-700">Auto-download recordings</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="bg-red-50 rounded-lg p-4">
+                                    <h4 class="font-medium text-red-800 mb-2">Recording Status</h4>
+                                    <div class="text-sm space-y-1">
+                                        <p class="text-red-600">Status: <span id="recordStatus">Ready</span></p>
+                                        <p class="text-red-600">Duration: <span id="recordDuration">00:00</span></p>
+                                        <p class="text-red-600">Size: <span id="recordFileSize">0 MB</span></p>
+                                    </div>
+                                </div>
+
+                                <div class="bg-yellow-50 rounded-lg p-4">
+                                    <h4 class="font-medium text-yellow-800 mb-2">Tips</h4>
+                                    <ul class="text-sm text-yellow-700 space-y-1">
+                                        <li>• Keep device stable while recording</li>
+                                        <li>• Ensure good lighting conditions</li>
+                                        <li>• Monitor battery and storage levels</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Media Gallery Section -->
+                <div id="media-section" class="section hidden">
+                    <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4 sm:mb-6">
+                        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4 sm:mb-6 gap-4">
+                            <h2 class="text-xl sm:text-2xl font-bold text-gray-800">Media Gallery</h2>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <button id="clearAll" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors touch-target">
+                                    <i class="fas fa-trash mr-2"></i>Clear All
+                                </button>
+                                <button id="exportAll" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors touch-target">
+                                    <i class="fas fa-download mr-2"></i>Export All
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="mediaGrid" class="media-grid">
+                            <!-- Media files will be displayed here -->
+                        </div>
+
+                        <div id="emptyMedia" class="text-center py-8 sm:py-12">
+                            <i class="fas fa-photo-video text-gray-300 text-4xl sm:text-6xl mb-4"></i>
+                            <p class="text-lg sm:text-xl text-gray-500 mb-2">No media files yet</p>
+                            <p class="text-gray-400">Start recording to create your first media file</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Section -->
+                <div id="settings-section" class="section hidden">
+                    <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4 sm:mb-6">
+                        <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-4 sm:mb-6">Settings</h2>
+                        
+                        <div class="space-y-6 sm:space-y-8">
+                            <!-- General Settings -->
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800 mb-4">General Settings</h3>
+                                <div class="space-y-4">
+                                    <label class="flex items-center space-x-3 touch-target">
+                                        <input type="checkbox" id="autoSave" class="w-4 h-4 text-blue-600 rounded">
+                                        <span class="text-gray-700">Auto-save recordings</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3 touch-target">
+                                        <input type="checkbox" id="notifications" class="w-4 h-4 text-blue-600 rounded">
+                                        <span class="text-gray-700">Enable notifications</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3 touch-target">
+                                        <input type="checkbox" id="darkMode" class="w-4 h-4 text-blue-600 rounded">
+                                        <span class="text-gray-700">Dark mode</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3 touch-target">
+                                        <input type="checkbox" id="wakeLock" class="w-4 h-4 text-blue-600 rounded">
+                                        <span class="text-gray-700">Keep screen awake during recording</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Mobile Settings -->
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800 mb-4">Mobile Settings</h3>
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Default Camera</label>
+                                        <select id="defaultCamera" class="w-full max-w-md px-3 py-2 border border-gray-300 rounded-lg">
+                                            <option value="user">Front Camera</option>
+                                            <option value="environment">Back Camera</option>
+                                            <option value="">System Default</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Touch Sensitivity</label>
+                                        <input type="range" id="touchSensitivity" class="w-full max-w-md" min="1" max="10" value="5">
+                                        <span class="text-sm text-gray-600">Medium</span>
+                                    </div>
+                                    <label class="flex items-center space-x-3 touch-target">
+                                        <input type="checkbox" id="hapticFeedback" class="w-4 h-4 text-blue-600 rounded">
+                                        <span class="text-gray-700">Haptic feedback (if supported)</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Storage Settings -->
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800 mb-4">Storage Settings</h3>
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Storage Limit (MB)</label>
+                                        <input type="number" id="storageLimit" value="100" min="10" max="1000" class="px-3 py-2 border border-gray-300 rounded-lg w-32">
+                                    </div>
+                                    <div class="p-4 bg-blue-50 rounded-lg">
+                                        <p class="text-sm text-blue-800">Storage Usage: <span class="font-semibold" id="storageUsed">0 MB</span> / <span id="storageTotal">100 MB</span></p>
+                                        <div class="w-full bg-blue-200 rounded-full h-2 mt-2">
+                                            <div class="bg-blue-600 h-2 rounded-full" style="width: 0%" id="storageBar"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Keyboard Shortcuts -->
+                            <div class="hidden sm:block">
+                                <h3 class="text-lg font-semibold text-gray-800 mb-4">Keyboard Shortcuts</h3>
+                                <div class="bg-gray-50 rounded-lg p-4">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                        <div class="flex justify-between">
+                                            <span class="text-gray-600">Start/Stop Recording</span>
+                                            <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">Space</kbd>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-gray-600">Capture Photo</span>
+                                            <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">Enter</kbd>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-gray-600">Toggle Fullscreen</span>
+                                            <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">F</kbd>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-gray-600">Switch Camera</span>
+                                            <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">C</kbd>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4 border-t">
+                                <button id="resetSettings" class="px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors touch-target">
+                                    Reset to Default
+                                </button>
+                                <button id="exportSettings" class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors touch-target">
+                                    Export Settings
+                                </button>
+                                <button id="importSettings" class="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors touch-target">
+                                    Import Settings
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Navigation -->
+    <nav class="mobile-nav lg:hidden">
+        <div class="mobile-nav-grid">
+            <button class="mobile-nav-btn active" data-section="dashboard">
+                <i class="fas fa-tachometer-alt"></i>
+                <span>Dashboard</span>
+            </button>
+            <button class="mobile-nav-btn" data-section="devices">
+                <i class="fas fa-usb"></i>
+                <span>Devices</span>
+            </button>
+            <button class="mobile-nav-btn" data-section="camera">
+                <i class="fas fa-camera"></i>
+                <span>Camera</span>
+            </button>
+            <button class="mobile-nav-btn" data-section="recording">
+                <i class="fas fa-record-vinyl"></i>
+                <span>Record</span>
+            </button>
+            <button class="mobile-nav-btn" data-section="media">
+                <i class="fas fa-photo-video"></i>
+                <span>Media</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        // Enhanced Application State
+        const app = {
+            currentStream: null,
+            mediaRecorder: null,
+            recordedChunks: [],
+            isRecording: false,
+            isPaused: false,
+            devices: [],
+            mediaFiles: [],
+            availableCameras: [],
+            currentCameraIndex: 0,
+            wakeLock: null,
+            settings: {
+                autoSave: true,
+                notifications: true,
+                darkMode: false,
+                wakeLock: true,
+                hapticFeedback: true,
+                defaultCamera: 'environment',
+                touchSensitivity: 5,
+                storageLimit: 100,
+                defaultVideoQuality: '720p',
+                recordingFormat: 'webm'
+            },
+            recordingTimer: null,
+            recordingStartTime: 0,
+            compatibility: {
+                https: false,
+                webrtc: false,
+                mediaRecorder: false,
+                mobile: false,
+                getUserMedia: false
+            },
+            browserInfo: {
+                name: '',
+                version: '',
+                platform: ''
+            }
+        };
+
+        // Initialize Application
+        document.addEventListener('DOMContentLoaded', function() {
+            detectBrowser();
+            checkCompatibility();
+            loadSettings();
+            initializeApp();
+            setupEventListeners();
+            setupKeyboardShortcuts();
+            requestWakeLock();
+        });
+
+        function detectBrowser() {
+            const ua = navigator.userAgent;
+            let browser = 'Unknown';
+            let version = '';
+            
+            if (ua.includes('Chrome') && !ua.includes('Edg')) {
+                browser = 'Chrome';
+                version = ua.match(/Chrome\/(\d+)/)?.[1] || '';
+            } else if (ua.includes('Firefox')) {
+                browser = 'Firefox';
+                version = ua.match(/Firefox\/(\d+)/)?.[1] || '';
+            } else if (ua.includes('Safari') && !ua.includes('Chrome')) {
+                browser = 'Safari';
+                version = ua.match(/Version\/(\d+)/)?.[1] || '';
+            } else if (ua.includes('Edg')) {
+                browser = 'Edge';
+                version = ua.match(/Edg\/(\d+)/)?.[1] || '';
+            }
+            
+            app.browserInfo = {
+                name: browser,
+                version: version,
+                platform: navigator.platform,
+                mobile: /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)
+            };
+            
+            document.getElementById('browserInfo').textContent = 
+                `${browser} ${version} on ${navigator.platform}`;
+        }
+
+        function checkCompatibility() {
+            // Check HTTPS
+            app.compatibility.https = location.protocol === 'https:' || location.hostname === 'localhost';
+            
+            // Check WebRTC
+            app.compatibility.webrtc = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+            
+            // Check MediaRecorder
+            app.compatibility.mediaRecorder = !!window.MediaRecorder;
+            
+            // Check getUserMedia
+            app.compatibility.getUserMedia = !!(navigator.getUserMedia || 
+                navigator.webkitGetUserMedia || navigator.mozGetUserMedia);
+            
+            // Check Mobile
+            app.compatibility.mobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            
+            updateCompatibilityUI();
+            
+            // Show warnings if needed
+            if (!app.compatibility.https) {
+                setTimeout(() => showModal('httpsModal'), 1000);
+            } else if (!app.compatibility.webrtc || !app.compatibility.mediaRecorder) {
+                setTimeout(() => showCompatibilityWarning(), 1000);
+            }
+        }
+
+        function updateCompatibilityUI() {
+            updateCompatibilityStatus('httpsStatus', app.compatibility.https, 'Secure', 'Not Secure', 'Check HTTPS');
+            updateCompatibilityStatus('webrtcStatus', app.compatibility.webrtc, 'Supported', 'Not Supported', 'Checking...');
+            updateCompatibilityStatus('mediaRecorderStatus', app.compatibility.mediaRecorder, 'Available', 'Not Available', 'Checking...');
+            updateCompatibilityStatus('mobileStatus', app.compatibility.mobile, 'Optimized', 'Desktop', 'Desktop Mode');
+        }
+
+        function updateCompatibilityStatus(elementId, isSupported, supportedText, unsupportedText, defaultText) {
+            const element = document.getElementById(elementId);
+            if (isSupported) {
+                element.textContent = supportedText;
+                element.className = 'compatibility-status compatibility-supported';
+            } else if (isSupported === false) {
+                element.textContent = unsupportedText;
+                element.className = 'compatibility-status compatibility-unsupported';
+            } else {
+                element.textContent = defaultText;
+                element.className = 'compatibility-status compatibility-partial';
+            }
+        }
+
+        function showCompatibilityWarning() {
+            const modal = document.getElementById('compatibilityModal');
+            const message = document.getElementById('compatibilityMessage');
+            const details = document.getElementById('compatibilityDetails');
+            
+            let issues = [];
+            if (!app.compatibility.webrtc) issues.push('WebRTC not supported - Camera access unavailable');
+            if (!app.compatibility.mediaRecorder) issues.push('MediaRecorder API not supported - Recording unavailable');
+            
+            message.textContent = 'Some features may not work properly in your browser.';
+            details.innerHTML = issues.map(issue => `• ${issue}`).join('<br>');
+            
+            showModal('compatibilityModal');
+        }
+
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+        }
+
+        function hideModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function initializeApp() {
+            simulateDevices();
+            updateStorageInfo();
+            showToast('System initialized successfully', 'success');
+            updateLastActivity();
+            setInterval(updateLastActivity, 60000);
+        }
+
+        function loadSettings() {
+            const saved = localStorage.getItem('usbCameraSettings');
+            if (saved) {
+                app.settings = { ...app.settings, ...JSON.parse(saved) };
+                applySettings();
+            }
+        }
+
+        function saveSettings() {
+            localStorage.setItem('usbCameraSettings', JSON.stringify(app.settings));
+            showToast('Settings saved', 'success');
+        }
+
+        function applySettings() {
+            document.getElementById('autoSave').checked = app.settings.autoSave;
+            document.getElementById('notifications').checked = app.settings.notifications;
+            document.getElementById('darkMode').checked = app.settings.darkMode;
+            document.getElementById('wakeLock').checked = app.settings.wakeLock;
+            document.getElementById('hapticFeedback').checked = app.settings.hapticFeedback;
+            document.getElementById('defaultCamera').value = app.settings.defaultCamera;
+            document.getElementById('touchSensitivity').value = app.settings.touchSensitivity;
+            document.getElementById('storageLimit').value = app.settings.storageLimit;
+            
+            if (app.settings.darkMode) {
+                document.body.classList.add('dark');
+                document.querySelector('#themeToggle i').className = 'fas fa-sun text-gray-300';
+            }
+        }
+
+        function simulateDevices() {
+            app.devices = [];
+            
+            // Detect real cameras if possible
+            if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+                navigator.mediaDevices.enumerateDevices()
+                    .then(devices => {
+                        const videoDevices = devices.filter(device => device.kind === 'videoinput');
+                        app.availableCameras = videoDevices;
+                        
+                        videoDevices.forEach((device, index) => {
+                            app.devices.push({
+                                id: device.deviceId || `camera_${index}`,
+                                name: device.label || `Camera ${index + 1}`,
+                                type: device.label?.includes('back') || device.label?.includes('rear') ? 'Back Camera' : 'Front Camera',
+                                status: 'online',
+                                resolution: 'Variable',
+                                vendor: 'Built-in',
+                                connected: true,
+                                deviceInfo: device
+                            });
+                        });
+                        
+                        if (videoDevices.length === 0) {
+                            // Add simulated devices for demo
+                            app.devices.push({
+                                id: 'sim_001',
+                                name: 'Simulated USB Camera',
+                                type: 'USB Camera',
+                                status: 'online',
+                                resolution: '1280x720',
+                                vendor: 'Demo Device',
+                                connected: true
+                            });
+                        }
+                        
+                        updateDevicesList();
+                        updateDeviceCount();
+                        populateCameraSelect();
+                    })
+                    .catch(error => {
+                        console.error('Error enumerating devices:', error);
+                        showToast('Could not detect cameras', 'warning');
+                    });
+            }
+        }
+
+        function populateCameraSelect() {
+            const select = document.getElementById('cameraSelect');
+            select.innerHTML = '<option value="">Select Camera</option>';
+            
+            app.availableCameras.forEach((camera, index) => {
+                const option = document.createElement('option');
+                option.value = camera.deviceId;
+                option.textContent = camera.label || `Camera ${index + 1}`;
+                select.appendChild(option);
+            });
+        }
+
+        function setupEventListeners() {
+            // Navigation - Desktop
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const section = this.getAttribute('data-section');
+                    showSection(section);
+                    updateDesktopNavigation(this);
+                });
+            });
+
+            // Navigation - Mobile
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const section = this.getAttribute('data-section');
+                    showSection(section);
+                    updateMobileNavigation(this);
+                });
+            });
+
+            // Modal controls
+            document.getElementById('retryHttps').addEventListener('click', () => {
+                location.reload();
+            });
+
+            document.getElementById('continueAnyway').addEventListener('click', () => {
+                hideModal('httpsModal');
+                showToast('Limited functionality - HTTPS required for camera access', 'warning');
+            });
+
+            document.getElementById('continueWithLimitations').addEventListener('click', () => {
+                hideModal('compatibilityModal');
+            });
+
+            // Theme toggle
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+            // Camera controls
+            document.getElementById('startCamera').addEventListener('click', startCamera);
+            document.getElementById('stopCamera').addEventListener('click', stopCamera);
+            document.getElementById('capturePhoto').addEventListener('click', capturePhoto);
+            document.getElementById('switchCameraBtn').addEventListener('click', switchCamera);
+            document.getElementById('fullscreenBtn').addEventListener('click', toggleFullscreen);
+            document.getElementById('cameraSelect').addEventListener('change', switchToSelectedCamera);
+
+            // Recording controls
+            document.getElementById('startRecording').addEventListener('click', startRecording);
+            document.getElementById('stopRecording').addEventListener('click', stopRecording);
+            document.getElementById('pauseRecording').addEventListener('click', pauseRecording);
+
+            // Settings
+            setupSettingsListeners();
+
+            // Device refresh
+            document.getElementById('refreshDevices').addEventListener('click', refreshDevices);
+
+            // Media controls
+            document.getElementById('clearAll').addEventListener('click', clearAllMedia);
+            document.getElementById('exportAll').addEventListener('click', exportAllMedia);
+
+            // Quality change listeners
+            document.getElementById('videoQuality').addEventListener('change', handleQualityChange);
+            document.getElementById('recordingQuality').addEventListener('change', handleQualityChange);
+
+            // Settings actions
+            document.getElementById('resetSettings').addEventListener('click', resetSettings);
+            document.getElementById('exportSettings').addEventListener('click', exportSettings);
+            document.getElementById('importSettings').addEventListener('click', importSettings);
+
+            // Touch and gesture support
+            setupTouchGestures();
+        }
+
+        function setupSettingsListeners() {
+            const settingsMap = [
+                'autoSave', 'notifications', 'darkMode', 'wakeLock', 
+                'hapticFeedback', 'defaultCamera', 'touchSensitivity', 'storageLimit'
+            ];
+
+            settingsMap.forEach(setting => {
+                const element = document.getElementById(setting);
+                if (element) {
+                    const eventType = element.type === 'checkbox' ? 'change' : 
+                                    element.type === 'range' ? 'input' : 'change';
+                    
+                    element.addEventListener(eventType, function() {
+                        if (this.type === 'checkbox') {
+                            app.settings[setting] = this.checked;
+                        } else {
+                            app.settings[setting] = this.value;
+                        }
+                        
+                        saveSettings();
+                        
+                        // Apply special settings immediately
+                        if (setting === 'darkMode') {
+                            applyDarkMode();
+                        } else if (setting === 'wakeLock') {
+                            if (this.checked) requestWakeLock();
+                            else releaseWakeLock();
+                        }
+                    });
+                }
+            });
+        }
+
+        function setupTouchGestures() {
+            // Add touch feedback to buttons
+            document.querySelectorAll('button, .mobile-btn').forEach(btn => {
+                btn.addEventListener('touchstart', function() {
+                    if (app.settings.hapticFeedback && navigator.vibrate) {
+                        navigator.vibrate(10);
+                    }
+                    this.style.transform = 'scale(0.95)';
+                });
+
+                btn.addEventListener('touchend', function() {
+                    this.style.transform = '';
+                });
+            });
+
+            // Double-tap to switch cameras
+            let lastTap = 0;
+            document.getElementById('cameraPreview').addEventListener('touchstart', function(e) {
+                const currentTime = new Date().getTime();
+                const tapLength = currentTime - lastTap;
+                if (tapLength < 500 && tapLength > 0) {
+                    e.preventDefault();
+                    switchCamera();
+                }
+                lastTap = currentTime;
+            });
+        }
+
+        function setupKeyboardShortcuts() {
+            document.addEventListener('keydown', function(e) {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+
+                switch(e.key.toLowerCase()) {
+                    case ' ':
+                        e.preventDefault();
+                        toggleRecording();
+                        break;
+                    case 'enter':
+                        e.preventDefault();
+                        if (app.currentStream) capturePhoto();
+                        break;
+                    case 'f':
+                        e.preventDefault();
+                        toggleFullscreen();
+                        break;
+                    case 'c':
+                        e.preventDefault();
+                        switchCamera();
+                        break;
+                    case 'escape':
+                        e.preventDefault();
+                        if (document.fullscreenElement) {
+                            document.exitFullscreen();
+                        }
+                        break;
+                }
+            });
+        }
+
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator && app.settings.wakeLock) {
+                try {
+                    app.wakeLock = await navigator.wakeLock.request('screen');
+                    showToast('Screen wake lock enabled', 'info');
+                } catch (err) {
+                    console.warn('Wake lock failed:', err);
+                }
+            }
+        }
+
+        function releaseWakeLock() {
+            if (app.wakeLock) {
+                app.wakeLock.release();
+                app.wakeLock = null;
+                showToast('Screen wake lock disabled', 'info');
+            }
+        }
+
+        function showSection(sectionName) {
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            document.getElementById(`${sectionName}-section`).classList.remove('hidden');
+        }
+
+        function updateDesktopNavigation(activeBtn) {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-50', 'text-blue-600', 'font-medium');
+                btn.classList.add('text-gray-600', 'hover:bg-gray-50');
+            });
+            activeBtn.classList.add('bg-blue-50', 'text-blue-600', 'font-medium');
+            activeBtn.classList.remove('text-gray-600', 'hover:bg-gray-50');
+        }
+
+        function updateMobileNavigation(activeBtn) {
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            activeBtn.classList.add('active');
+        }
+
+        function toggleTheme() {
+            const icon = document.querySelector('#themeToggle i');
+            const isDark = document.body.classList.toggle('dark');
+            
+            if (isDark) {
+                icon.className = 'fas fa-sun text-gray-300';
+            } else {
+                icon.className = 'fas fa-moon text-gray-600';
+            }
+            
+            app.settings.darkMode = isDark;
+            saveSettings();
+        }
+
+        function applyDarkMode() {
+            if (app.settings.darkMode) {
+                document.body.classList.add('dark');
+                document.querySelector('#themeToggle i').className = 'fas fa-sun text-gray-300';
+            } else {
+                document.body.classList.remove('dark');
+                document.querySelector('#themeToggle i').className = 'fas fa-moon text-gray-600';
+            }
+        }
+
+        async function startCamera() {
+            if (!app.compatibility.webrtc) {
+                showToast('Camera not supported in this browser', 'error');
+                return;
+            }
+
+            try {
+                showToast('Starting camera...', 'info');
+                
+                const quality = document.getElementById('videoQuality').value;
+                const facingMode = document.getElementById('facingMode').value;
+                const selectedDevice = document.getElementById('cameraSelect').value;
+                
+                const dimensions = getQualityDimensions(quality);
+                
+                const constraints = {
+                    video: {
+                        width: { ideal: dimensions.width },
+                        height: { ideal: dimensions.height },
+                        frameRate: { ideal: 30 }
+                    },
+                    audio: true
+                };
+
+                // Apply camera selection
+                if (selectedDevice) {
+                    constraints.video.deviceId = { exact: selectedDevice };
+                } else if (facingMode) {
+                    constraints.video.facingMode = facingMode;
+                }
+
+                app.currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+                
+                const preview = document.getElementById('cameraPreview');
+                const recordingPreview = document.getElementById('recordingPreview');
+                
+                preview.srcObject = app.currentStream;
+                recordingPreview.srcObject = app.currentStream;
+                
+                document.getElementById('cameraPlaceholder').style.display = 'none';
+                document.getElementById('recordingPlaceholder').style.display = 'none';
+                document.getElementById('startCamera').classList.add('hidden');
+                document.getElementById('stopCamera').classList.remove('hidden');
+                document.getElementById('startRecording').disabled = false;
+                
+                // Update camera info
+                const track = app.currentStream.getVideoTracks()[0];
+                const settings = track.getSettings();
+                
+                document.getElementById('cameraStatus').textContent = 'Active';
+                document.getElementById('cameraResolution').textContent = `${settings.width}x${settings.height}`;
+                document.getElementById('cameraFPS').textContent = `${settings.frameRate || 30} fps`;
+                document.getElementById('cameraFacing').textContent = settings.facingMode || 'Unknown';
+                
+                showToast('Camera started successfully', 'success');
+                
+                // Request wake lock during camera use
+                if (app.settings.wakeLock) {
+                    requestWakeLock();
+                }
+                
+            } catch (error) {
+                console.error('Error starting camera:', error);
+                let errorMessage = 'Failed to start camera';
+                
+                if (error.name === 'NotAllowedError') {
+                    errorMessage = 'Camera permission denied. Please allow camera access and try again.';
+                } else if (error.name === 'NotFoundError') {
+                    errorMessage = 'No camera found. Please connect a camera and try again.';
+                } else if (error.name === 'NotReadableError') {
+                    errorMessage = 'Camera is being used by another application.';
+                } else if (error.name === 'OverconstrainedError') {
+                    errorMessage = 'Camera constraints not supported. Try a different quality setting.';
+                }
+                
+                showToast(errorMessage, 'error');
+            }
+        }
+
+        function stopCamera() {
+            if (app.currentStream) {
+                app.currentStream.getTracks().forEach(track => track.stop());
+                app.currentStream = null;
+            }
+            
+            document.getElementById('cameraPreview').srcObject = null;
+            document.getElementById('recordingPreview').srcObject = null;
+            document.getElementById('cameraPlaceholder').style.display = 'flex';
+            document.getElementById('recordingPlaceholder').style.display = 'flex';
+            document.getElementById('startCamera').classList.remove('hidden');
+            document.getElementById('stopCamera').classList.add('hidden');
+            document.getElementById('startRecording').disabled = true;
+            
+            document.getElementById('cameraStatus').textContent = 'Inactive';
+            document.getElementById('cameraResolution').textContent = 'N/A';
+            document.getElementById('cameraFPS').textContent = 'N/A';
+            document.getElementById('cameraFacing').textContent = 'N/A';
+            
+            if (app.isRecording) {
+                stopRecording();
+            }
+            
+            releaseWakeLock();
+            showToast('Camera stopped', 'info');
+        }
+
+        async function switchCamera() {
+            if (app.availableCameras.length <= 1) {
+                showToast('No additional cameras available', 'warning');
+                return;
+            }
+            
+            if (app.currentStream) {
+                stopCamera();
+                setTimeout(() => {
+                    app.currentCameraIndex = (app.currentCameraIndex + 1) % app.availableCameras.length;
+                    const camera = app.availableCameras[app.currentCameraIndex];
+                    document.getElementById('cameraSelect').value = camera.deviceId;
+                    startCamera();
+                }, 500);
+            }
+        }
+
+        function switchToSelectedCamera() {
+            if (app.currentStream) {
+                stopCamera();
+                setTimeout(startCamera, 500);
+            }
+        }
+
+        function capturePhoto() {
+            if (!app.currentStream) {
+                showToast('Please start camera first', 'error');
+                return;
+            }
+            
+            const video = document.getElementById('cameraPreview');
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0);
+            
+            // Flash effect
+            const flash = document.createElement('div');
+            flash.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:white;z-index:9999;pointer-events:none;opacity:0.8;';
+            document.body.appendChild(flash);
+            setTimeout(() => document.body.removeChild(flash), 150);
+            
+            // Haptic feedback
+            if (app.settings.hapticFeedback && navigator.vibrate) {
+                navigator.vibrate(50);
+            }
+            
+            canvas.toBlob(blob => {
+                const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+                const filename = `photo_${timestamp}.jpg`;
+                
+                const mediaFile = {
+                    id: Date.now(),
+                    name: filename,
+                    type: 'photo',
+                    blob: blob,
+                    size: blob.size,
+                    timestamp: new Date(),
+                    url: URL.createObjectURL(blob)
+                };
+                
+                app.mediaFiles.push(mediaFile);
+                updateMediaGrid();
+                updateMediaCount();
+                updateStorageInfo();
+                
+                if (app.settings.autoSave) {
+                    downloadFile(mediaFile);
+                }
+                
+                showToast('Photo captured successfully', 'success');
+            }, 'image/jpeg', 0.9);
+        }
+
+        function toggleFullscreen() {
+            const video = document.getElementById('cameraPreview');
+            
+            if (document.fullscreenElement) {
+                document.exitFullscreen();
+            } else {
+                video.requestFullscreen().catch(console.error);
+            }
+        }
+
+        async function startRecording() {
+            if (!app.currentStream) {
+                showToast('Please start camera first', 'error');
+                return;
+            }
+            
+            if (!app.compatibility.mediaRecorder) {
+                showToast('Recording not supported in this browser', 'error');
+                return;
+            }
+
+            try {
+                const format = document.getElementById('recordingFormat').value;
+                const quality = document.getElementById('recordingQuality').value;
+                
+                const mimeType = format === 'mp4' ? 'video/mp4' : 'video/webm';
+                const bitrate = getQualityBitrate(quality);
+                
+                const options = {
+                    mimeType: mimeType,
+                    videoBitsPerSecond: bitrate
+                };
+
+                app.mediaRecorder = new MediaRecorder(app.currentStream, options);
+                
+                app.recordedChunks = [];
+                app.isRecording = true;
+                app.isPaused = false;
+                app.recordingStartTime = Date.now();
+                
+                app.mediaRecorder.ondataavailable = event => {
+                    if (event.data.size > 0) {
+                        app.recordedChunks.push(event.data);
+                    }
+                };
+                
+                app.mediaRecorder.onstop = () => {
+                    const blob = new Blob(app.recordedChunks, { type: mimeType });
+                    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+                    const extension = format;
+                    const filename = `recording_${timestamp}.${extension}`;
+                    
+                    const mediaFile = {
+                        id: Date.now(),
+                        name: filename,
+                        type: 'video',
+                        blob: blob,
+                        size: blob.size,
+                        timestamp: new Date(),
+                        url: URL.createObjectURL(blob)
+                    };
+                    
+                    app.mediaFiles.push(mediaFile);
+                    updateMediaGrid();
+                    updateMediaCount();
+                    updateStorageInfo();
+                    
+                    if (document.getElementById('autoDownload').checked) {
+                        downloadFile(mediaFile);
+                    }
+                    
+                    showToast('Recording saved successfully', 'success');
+                };
+                
+                app.mediaRecorder.start(1000);
+                
+                // Update UI
+                document.getElementById('startRecording').classList.add('hidden');
+                document.getElementById('stopRecording').classList.remove('hidden');
+                document.getElementById('pauseRecording').classList.remove('hidden');
+                document.getElementById('recordingOverlay').classList.remove('hidden');
+                document.getElementById('recordStatus').textContent = 'Recording';
+                
+                // Add recording class for pulse effect
+                document.getElementById('startRecording').classList.add('recording');
+                
+                startRecordingTimer();
+                updateRecordingCount();
+                
+                showToast('Recording started', 'success');
+                
+                // Haptic feedback
+                if (app.settings.hapticFeedback && navigator.vibrate) {
+                    navigator.vibrate([100, 50, 100]);
+                }
+                
+                // Keep screen awake during recording
+                requestWakeLock();
+                
+            } catch (error) {
+                console.error('Error starting recording:', error);
+                showToast('Failed to start recording: ' + error.message, 'error');
+            }
+        }
+
+        function stopRecording() {
+            if (app.mediaRecorder && app.isRecording) {
+                app.mediaRecorder.stop();
+                app.isRecording = false;
+                app.isPaused = false;
+                
+                // Update UI
+                document.getElementById('startRecording').classList.remove('hidden', 'recording');
+                document.getElementById('stopRecording').classList.add('hidden');
+                document.getElementById('pauseRecording').classList.add('hidden');
+                document.getElementById('recordingOverlay').classList.add('hidden');
+                document.getElementById('recordStatus').textContent = 'Ready';
+                document.getElementById('pauseRecording').innerHTML = '<i class="fas fa-pause"></i>';
+                
+                stopRecordingTimer();
+                updateRecordingCount();
+                
+                showToast('Recording stopped', 'info');
+                
+                // Haptic feedback
+                if (app.settings.hapticFeedback && navigator.vibrate) {
+                    navigator.vibrate(200);
+                }
+            }
+        }
+
+        function pauseRecording() {
+            if (app.mediaRecorder && app.isRecording) {
+                if (app.mediaRecorder.state === 'recording') {
+                    app.mediaRecorder.pause();
+                    app.isPaused = true;
+                    document.getElementById('pauseRecording').innerHTML = '<i class="fas fa-play"></i>';
+                    document.getElementById('recordStatus').textContent = 'Paused';
+                    showToast('Recording paused', 'info');
+                } else if (app.mediaRecorder.state === 'paused') {
+                    app.mediaRecorder.resume();
+                    app.isPaused = false;
+                    document.getElementById('pauseRecording').innerHTML = '<i class="fas fa-pause"></i>';
+                    document.getElementById('recordStatus').textContent = 'Recording';
+                    showToast('Recording resumed', 'info');
+                }
+            }
+        }
+
+        function toggleRecording() {
+            if (app.isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        }
+
+        function getQualityDimensions(quality) {
+            const dimensions = {
+                '360p': { width: 640, height: 360 },
+                '480p': { width: 854, height: 480 },
+                '720p': { width: 1280, height: 720 },
+                '1080p': { width: 1920, height: 1080 }
+            };
+            return dimensions[quality] || dimensions['720p'];
+        }
+
+        function getQualityBitrate(quality) {
+            const bitrates = {
+                '360p': 500000,
+                '480p': 1000000,
+                '720p': 2500000,
+                '1080p': 5000000
+            };
+            return bitrates[quality] || bitrates['720p'];
+        }
+
+        function handleQualityChange() {
+            if (app.currentStream) {
+                showToast('Please restart camera to apply quality changes', 'info');
+            }
+        }
+
+        function startRecordingTimer() {
+            app.recordingTimer = setInterval(() => {
+                if (app.isPaused) return;
+                
+                const elapsed = Date.now() - app.recordingStartTime;
+                const minutes = Math.floor(elapsed / 60000);
+                const seconds = Math.floor((elapsed % 60000) / 1000);
+                const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                document.getElementById('recordingTimer').textContent = timeString;
+                document.getElementById('recordDuration').textContent = timeString;
+                
+                // Update file size estimate
+                const quality = document.getElementById('recordingQuality').value;
+                const bitrate = getQualityBitrate(quality);
+                const estimatedSize = (bitrate * elapsed / 8000000).toFixed(1);
+                document.getElementById('recordFileSize').textContent = `${estimatedSize} MB`;
+            }, 1000);
+        }
+
+        function stopRecordingTimer() {
+            if (app.recordingTimer) {
+                clearInterval(app.recordingTimer);
+                app.recordingTimer = null;
+            }
+            document.getElementById('recordDuration').textContent = '00:00';
+            document.getElementById('recordFileSize').textContent = '0 MB';
+        }
+
+        function updateDevicesList() {
+            const container = document.getElementById('devicesList');
+            container.innerHTML = '';
+            
+            if (app.devices.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8">
+                        <i class="fas fa-camera text-gray-300 text-4xl mb-4"></i>
+                        <p class="text-gray-500">No cameras detected</p>
+                        <button onclick="simulateDevices()" class="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                            Scan for Cameras
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+            
+            app.devices.forEach(device => {
+                const card = document.createElement('div');
+                card.className = 'device-card bg-white border border-gray-200 rounded-lg p-4 hover:shadow-lg transition-all';
+                
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center space-x-3">
+                            <i class="fas fa-camera text-2xl ${device.connected ? 'text-green-500' : 'text-gray-400'}"></i>
+                            <div>
+                                <h3 class="font-semibold text-gray-800">${device.name}</h3>
+                                <p class="text-sm text-gray-600">${device.vendor}</p>
+                            </div>
+                        </div>
+                        <span class="px-2 py-1 rounded-full text-xs font-medium ${device.connected ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                            ${device.status}
+                        </span>
+                    </div>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Type:</span>
+                            <span class="text-gray-800">${device.type}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Resolution:</span>
+                            <span class="text-gray-800">${device.resolution}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Device ID:</span>
+                            <span class="text-gray-800 font-mono text-xs">${device.id.substring(0, 12)}...</span>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex space-x-2">
+                        <button class="flex-1 px-3 py-2 text-sm ${device.connected ? 'bg-blue-600 hover:bg-blue-700' : 'bg-green-600 hover:bg-green-700'} text-white rounded-lg transition-colors touch-target" 
+                                onclick="selectDevice('${device.id}')">
+                            ${device.connected ? 'Use Camera' : 'Connect'}
+                        </button>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+
+        function refreshDevices() {
+            showToast('Scanning for devices...', 'info');
+            simulateDevices();
+        }
+
+        function selectDevice(deviceId) {
+            const device = app.devices.find(d => d.id === deviceId);
+            if (device && device.deviceInfo) {
+                document.getElementById('cameraSelect').value = device.deviceInfo.deviceId;
+                showToast(`Selected ${device.name}`, 'success');
+                
+                // Navigate to camera section
+                showSection('camera');
+                updateMobileNavigation(document.querySelector('[data-section="camera"]'));
+            } else {
+                showToast('Device selected for demo purposes', 'info');
+            }
+        }
+
+        function updateMediaGrid() {
+            const grid = document.getElementById('mediaGrid');
+            const empty = document.getElementById('emptyMedia');
+            
+            if (app.mediaFiles.length === 0) {
+                grid.style.display = 'none';
+                empty.style.display = 'block';
+            } else {
+                grid.style.display = 'grid';
+                empty.style.display = 'none';
+                
+                grid.innerHTML = app.mediaFiles.map(file => {
+                    const isVideo = file.type === 'video';
+                    const sizeText = formatFileSize(file.size);
+                    const timeText = file.timestamp.toLocaleString();
+                    
+                    return `
+                        <div class="bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-all">
+                            <div class="aspect-video bg-black flex items-center justify-center relative">
+                                ${isVideo ? 
+                                    `<video class="w-full h-full object-cover" controls playsinline webkit-playsinline>
+                                        <source src="${file.url}" type="${file.blob.type}">
+                                    </video>` :
+                                    `<img src="${file.url}" class="w-full h-full object-cover" alt="${file.name}">`
+                                }
+                                <div class="absolute top-2 left-2 px-2 py-1 bg-black bg-opacity-70 text-white text-xs rounded">
+                                    ${isVideo ? 'VIDEO' : 'PHOTO'}
+                                </div>
+                            </div>
+                            <div class="p-4">
+                                <h4 class="font-medium text-gray-800 truncate" title="${file.name}">${file.name}</h4>
+                                <p class="text-sm text-gray-600 mt-1">${sizeText} • ${timeText}</p>
+                                <div class="flex space-x-2 mt-3">
+                                    <button onclick="downloadMedia(${file.id})" 
+                                            class="flex-1 px-3 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 touch-target">
+                                        <i class="fas fa-download mr-1"></i>Download
+                                    </button>
+                                    <button onclick="deleteMedia(${file.id})" 
+                                            class="px-3 py-2 text-sm bg-red-600 text-white rounded hover:bg-red-700 touch-target">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function downloadMedia(fileId) {
+            const file = app.mediaFiles.find(f => f.id === fileId);
+            if (file) {
+                downloadFile(file);
+            }
+        }
+
+        function deleteMedia(fileId) {
+            if (confirm('Are you sure you want to delete this media file?')) {
+                const index = app.mediaFiles.findIndex(f => f.id === fileId);
+                if (index !== -1) {
+                    URL.revokeObjectURL(app.mediaFiles[index].url);
+                    app.mediaFiles.splice(index, 1);
+                    updateMediaGrid();
+                    updateMediaCount();
+                    updateStorageInfo();
+                    showToast('Media file deleted', 'info');
+                }
+            }
+        }
+
+        function downloadFile(file) {
+            const a = document.createElement('a');
+            a.href = file.url;
+            a.download = file.name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast(`Downloading ${file.name}`, 'success');
+        }
+
+        function clearAllMedia() {
+            if (confirm('Are you sure you want to delete all media files?')) {
+                app.mediaFiles.forEach(file => URL.revokeObjectURL(file.url));
+                app.mediaFiles = [];
+                updateMediaGrid();
+                updateMediaCount();
+                updateStorageInfo();
+                showToast('All media files cleared', 'info');
+            }
+        }
+
+        function exportAllMedia() {
+            if (app.mediaFiles.length === 0) {
+                showToast('No media files to export', 'error');
+                return;
+            }
+            
+            app.mediaFiles.forEach(file => downloadFile(file));
+            showToast(`Exporting ${app.mediaFiles.length} files...`, 'success');
+        }
+
+        function resetSettings() {
+            if (confirm('Are you sure you want to reset all settings to default?')) {
+                app.settings = {
+                    autoSave: true,
+                    notifications: true,
+                    darkMode: false,
+                    wakeLock: true,
+                    hapticFeedback: true,
+                    defaultCamera: 'environment',
+                    touchSensitivity: 5,
+                    storageLimit: 100,
+                    defaultVideoQuality: '720p',
+                    recordingFormat: 'webm'
+                };
+                localStorage.removeItem('usbCameraSettings');
+                applySettings();
+                showToast('Settings reset to default', 'success');
+            }
+        }
+
+        function exportSettings() {
+            const settingsBlob = new Blob([JSON.stringify(app.settings, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(settingsBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'camera_settings.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Settings exported', 'success');
+        }
+
+        function importSettings() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        try {
+                            const importedSettings = JSON.parse(e.target.result);
+                            app.settings = { ...app.settings, ...importedSettings };
+                            saveSettings();
+                            applySettings();
+                            showToast('Settings imported successfully', 'success');
+                        } catch (error) {
+                            showToast('Invalid settings file', 'error');
+                        }
+                    };
+                    reader.readAsText(file);
+                }
+            };
+            input.click();
+        }
+
+        function updateStorageInfo() {
+            const totalSize = app.mediaFiles.reduce((sum, file) => sum + file.size, 0);
+            const usedMB = (totalSize / (1024 * 1024)).toFixed(1);
+            const limitMB = app.settings.storageLimit;
+            const percentage = (totalSize / (limitMB * 1024 * 1024)) * 100;
+            
+            document.getElementById('storageUsed').textContent = `${usedMB} MB`;
+            document.getElementById('storageTotal').textContent = `${limitMB} MB`;
+            document.getElementById('storageBar').style.width = `${Math.min(percentage, 100)}%`;
+            
+            if (percentage > 90) {
+                showToast('Storage nearly full', 'warning');
+            }
+        }
+
+        function updateDeviceCount() {
+            const connectedCount = app.devices.filter(d => d.connected).length;
+            document.getElementById('deviceCount').textContent = connectedCount;
+        }
+
+        function updateMediaCount() {
+            document.getElementById('mediaCount').textContent = app.mediaFiles.length;
+        }
+
+        function updateRecordingCount() {
+            document.getElementById('recordingCount').textContent = app.isRecording ? '1' : '0';
+        }
+
+        function updateLastActivity() {
+            // This could be enhanced to track actual user activity
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type}`;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 4000);
+        }
+
+        // Handle page visibility change to manage resources
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                // Page is hidden, pause non-essential operations
+                if (app.isRecording) {
+                    // Keep recording but reduce UI updates
+                }
+            } else {
+                // Page is visible again
+                updateLastActivity();
+            }
+        });
+
+        // Handle orientation change on mobile
+        window.addEventListener('orientationchange', function() {
+            setTimeout(() => {
+                // Adjust UI for new orientation
+                if (app.currentStream) {
+                    // Potentially restart stream with new dimensions
+                }
+            }, 500);
+        });
+
+        // Clean up resources when page unloads
+        window.addEventListener('beforeunload', function() {
+            if (app.currentStream) {
+                app.currentStream.getTracks().forEach(track => track.stop());
+            }
+            if (app.wakeLock) {
+                app.wakeLock.release();
+            }
+            // Clean up object URLs
+            app.mediaFiles.forEach(file => URL.revokeObjectURL(file.url));
+        });
+    </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015" integrity="sha512-ZpsOmlRQV6y907TI0dKBHq9Md29nnaEIPlkf84rnaERnq6zvWvPUqr2ft8M1aS28oN72PdrCzSjY4U6VaAw1EQ==" data-cf-beacon='{"rayId":"972caa429efbd096","serverTiming":{"name":{"cfExtPri":true,"cfEdge":true,"cfOrigin":true,"cfL4":true,"cfSpeedBrain":true,"cfCacheStatus":true}},"version":"2025.8.0","token":"4edd5f8ec12a48cfa682ab8261b80a79"}' crossorigin="anonymous"></script>
+</body>
+</html>
+    <script id="html_badge_script1">
+        window.__genspark_remove_badge_link = "https://www.genspark.ai/api/html_badge/" +
+            "remove_badge?token=To%2FBnjzloZ3UfQdcSaYfDn3PCFh4qPb2wmSRu45%2BpP%2Fh3k5EVMqtvFn2H2TrPFcpV5V00tdZUr5IlMuZawN5IYBiMo9ymx%2BZ43GDrOB9kd37lZ7BRCe8X%2Firus2e1IGWFNtHwn32zeRthE8BGweOTkAeTFF6xaff%2F5Ypbim43cnhqtsqlotOgl4BvB5RQvbuvxWHU2vkbISoo0yOjJExrg2UW0mDujBmT6QbD1z76E7HexcjQlwa%2BG93eMKm2pNF2AkWdd2VOubhUibSFof5KslBtdepYQMDEch73Dk%2FhVhvgGYZIlY%2FIa4ehfcG0c1Z69wPFZVbgKfvQbCovgZxk3EJqVCDTG%2Fu%2BwaHvCggO0atEVRP1i2gDZQM1VOfYEAStWOwCkPAHPrLnEBQ%2Bt5pZW67Q%2Fc5vi9c2G17T2Vs7Fc1tKlUs4OmgKNC3K6%2FVXzsRcggXociSiOv1hea%2B%2BvwKL4%2B9VDkYnZGh%2BI1QWAsABvD4N0qkZ1zFx55Daf4EhTQ2hRvAYAbE0IHOKEbqDHvc0i48YLSaLsXuQPF4GQVcDM%3D";
+        window.__genspark_locale = "en-US";
+        window.__genspark_token = "To/BnjzloZ3UfQdcSaYfDn3PCFh4qPb2wmSRu45+pP/h3k5EVMqtvFn2H2TrPFcpV5V00tdZUr5IlMuZawN5IYBiMo9ymx+Z43GDrOB9kd37lZ7BRCe8X/irus2e1IGWFNtHwn32zeRthE8BGweOTkAeTFF6xaff/5Ypbim43cnhqtsqlotOgl4BvB5RQvbuvxWHU2vkbISoo0yOjJExrg2UW0mDujBmT6QbD1z76E7HexcjQlwa+G93eMKm2pNF2AkWdd2VOubhUibSFof5KslBtdepYQMDEch73Dk/hVhvgGYZIlY/Ia4ehfcG0c1Z69wPFZVbgKfvQbCovgZxk3EJqVCDTG/u+waHvCggO0atEVRP1i2gDZQM1VOfYEAStWOwCkPAHPrLnEBQ+t5pZW67Q/c5vi9c2G17T2Vs7Fc1tKlUs4OmgKNC3K6/VXzsRcggXociSiOv1hea++vwKL4+9VDkYnZGh+I1QWAsABvD4N0qkZ1zFx55Daf4EhTQ2hRvAYAbE0IHOKEbqDHvc0i48YLSaLsXuQPF4GQVcDM=";
+    </script>
+    
+    <script id="html_notice_dialog_script" src="https://www.genspark.ai/notice_dialog.js"></script>
+    
